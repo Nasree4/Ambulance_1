@@ -18,7 +18,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap">
   
   <!-- Chart.js CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
     // PWA Service Worker Registration
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -29,9 +31,7 @@
         });
       });
     }
-
-    </script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  </script>
 
   <style>
     /* Modern Medical Emergency Theme - Cho-airong Hospital */
@@ -889,6 +889,7 @@
 
     .toast.success { border-left: 5px solid var(--success); }
     .toast.error { border-left: 5px solid var(--danger); }
+    .toast.warning { border-left: 5px solid var(--warning); }
     .toast.info { border-left: 5px solid var(--secondary); }
   
     /* Modern Minimal UI Additions */
@@ -1541,9 +1542,9 @@
             </button>
           </h4>
           <textarea id="appsScriptCodeText" class="form-control" style="font-family: monospace; font-size: 0.775rem; height: 130px; background: #ffffff;" readonly>
-// โค้ด Supabase API สำหรับรับข้อมูลและแจ้งเตือน Telegram
-const TELEGRAM_TOKEN = "8767296623:AAGRsnjD41DKw_9fLNrH3vQNRlxihEhaDw0"; // ใส่ Bot Token
-const TELEGRAM_CHAT_ID = "-5593653503"; // ใส่ Chat ID
+// โค้ด Google Apps Script ตัวอย่างสำหรับรับข้อมูลและแจ้งเตือน Telegram
+const TELEGRAM_TOKEN = "YOUR_TELEGRAM_BOT_TOKEN"; // ใส่ Bot Token จาก @BotFather (ห้ามเผยแพร่ใน Public Repo)
+const TELEGRAM_CHAT_ID = "YOUR_TELEGRAM_CHAT_ID"; // ใส่ Chat ID กลุ่ม/บุคคล
 
 function doPost(e) {
   try {
@@ -1555,11 +1556,11 @@ function doPost(e) {
     var record = data.record || data;
     sheet.appendRow([
       record.id, record.dateStr, record.vehicle, record.inspector, record.shift, 
-      record.readyCount, record.repairCount, record.refillCount, record.totalCount || 78, 
+      record.readyCount, record.repairCount, record.refillCount, record.totalCount || 96, 
       JSON.stringify(record.items)
     ]);
 
-    if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID) {
+    if (TELEGRAM_TOKEN && TELEGRAM_CHAT_ID && TELEGRAM_TOKEN !== "YOUR_TELEGRAM_BOT_TOKEN") {
       sendTelegramAlert(record);
     }
 
@@ -1633,9 +1634,14 @@ function sendTelegramAlert(r) {
 
   <!-- APPLICATION LOGIC CODE -->
   <script>
-    // Default Web App URL requested by user
-    const DEFAULT_TELEGRAM_TOKEN = "8767296623:AAGRsnjD41DKw_9fLNrH3vQNRlxihEhaDw0";
-    const DEFAULT_TELEGRAM_CHAT_ID = "-5593653503";
+    // Supabase public project config (ensure Row Level Security is enabled on table `inspections`)
+    const DEFAULT_SUPABASE_URL = "https://ywgfigqpcnkrlohnjgzk.supabase.co";
+    const DEFAULT_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3Z2ZpZ3FwY25rcmxvaG5qZ3prIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3NDk4MDcsImV4cCI6MjEwNTMyNTgwN30.nxWhcQYacBMVYmuaYkod3HIpfXaLIzRXQ5oE7__9seI";
+
+    // Security: Do NOT hardcode Telegram Bot Token or Chat ID in public source code.
+    // Configure them via the Settings modal (stored locally per device) or via a backend proxy/Edge Function.
+    const DEFAULT_TELEGRAM_TOKEN = "";
+    const DEFAULT_TELEGRAM_CHAT_ID = "";
 
     // Security Helper: XSS Sanitization
     function escapeHtml(str) {
@@ -1762,7 +1768,9 @@ function sendTelegramAlert(r) {
             "num": 13,
             "catId": "airway-breathing",
             "catName": "Airway & Breathing",
-            "minQty": 1,
+            "minQty": 500,
+            "defaultQty": 2000,
+            "unit": "PSI",
             "id": "oxygen-tank-1",
             "name": "Oxygen ถังที่ 1"
       },
@@ -1770,7 +1778,9 @@ function sendTelegramAlert(r) {
             "num": 14,
             "catId": "airway-breathing",
             "catName": "Airway & Breathing",
-            "minQty": 1,
+            "minQty": 500,
+            "defaultQty": 2000,
+            "unit": "PSI",
             "id": "oxygen-tank-2",
             "name": "Oxygen ถังที่ 2"
       },
@@ -2075,6 +2085,7 @@ function sendTelegramAlert(r) {
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 20,
+            "unit": "amp",
             "id": "adrenaline",
             "name": "Adrenaline (20 amp)"
       },
@@ -2082,39 +2093,44 @@ function sendTelegramAlert(r) {
             "num": 53,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 18,
+            "minQty": 3,
+            "unit": "vial",
             "id": "adenosine",
-            "name": "Adenosine (18 mg)"
+            "name": "Adenosine (6 mg/vial • รวม 18 mg / 3 vial)"
       },
       {
             "num": 54,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 3,
+            "minQty": 5,
+            "unit": "amp",
             "id": "atropine",
-            "name": "Atropine (3 mg)"
+            "name": "Atropine (0.6 mg/amp • รวม 3 mg / 5 amp)"
       },
       {
             "num": 55,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 450,
+            "minQty": 3,
+            "unit": "amp",
             "id": "amiodarone",
-            "name": "Amiodarone (450 mg / 3 amp)"
+            "name": "Amiodarone (150 mg/amp • รวม 450 mg / 3 amp)"
       },
       {
             "num": 56,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 1,
+            "unit": "amp",
             "id": "calcium-gluconate",
-            "name": "Calcium Gluconate (1 g)"
+            "name": "Calcium Gluconate (1 g / 1 amp)"
       },
       {
             "num": 57,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 250,
+            "minQty": 1,
+            "unit": "amp",
             "id": "dopamine",
             "name": "Dopamine (250 mg / 1 amp)"
       },
@@ -2122,7 +2138,8 @@ function sendTelegramAlert(r) {
             "num": 58,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 100,
+            "minQty": 1,
+            "unit": "amp",
             "id": "sodium-bicarbonate",
             "name": "Sodium Bicarbonate (100 mg / 1 amp)"
       },
@@ -2131,30 +2148,34 @@ function sendTelegramAlert(r) {
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 4,
+            "unit": "amp",
             "id": "magnesium-sulphate",
-            "name": "Magnesium Sulphate (4 g)"
+            "name": "Magnesium Sulphate (1 g/amp • รวม 4 g / 4 amp)"
       },
       {
             "num": 60,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 10,
+            "minQty": 2,
+            "unit": "amp",
             "id": "dexamethasone",
-            "name": "Dexamethasone inj. (10 mg)"
+            "name": "Dexamethasone inj. (5 mg/amp • รวม 10 mg / 2 amp)"
       },
       {
             "num": 61,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 20,
+            "minQty": 2,
+            "unit": "amp",
             "id": "diazepam",
-            "name": "Diazepam inj. 10 mg/2 ml (20 mg)"
+            "name": "Diazepam inj. 10 mg/2 ml (รวม 20 mg / 2 amp)"
       },
       {
             "num": 62,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 50,
+            "minQty": 1,
+            "unit": "amp",
             "id": "dextrose-50",
             "name": "Dextrose 50 % (50 g / 1 amp)"
       },
@@ -2163,6 +2184,7 @@ function sendTelegramAlert(r) {
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 2,
+            "unit": "NB",
             "id": "berodual-neb",
             "name": "Berodual neb. (2 NB)"
       },
@@ -2171,6 +2193,7 @@ function sendTelegramAlert(r) {
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 2,
+            "unit": "NB",
             "id": "ventolin-neb",
             "name": "Ventolin neb. (2 NB)"
       },
@@ -2178,7 +2201,8 @@ function sendTelegramAlert(r) {
             "num": 65,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 10,
+            "minQty": 1,
+            "unit": "amp",
             "id": "haloperidol",
             "name": "Haloperidol (10 mg / 1 amp)"
       },
@@ -2186,7 +2210,8 @@ function sendTelegramAlert(r) {
             "num": 66,
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
-            "minQty": 10,
+            "minQty": 1,
+            "unit": "amp",
             "id": "pain-med",
             "name": "Morphine / NSAID inj. (10 mg / 1 amp)"
       },
@@ -2195,6 +2220,7 @@ function sendTelegramAlert(r) {
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 2,
+            "unit": "amp",
             "id": "naloxone",
             "name": "Naloxone (2 amp / 10 mg)"
       },
@@ -2203,6 +2229,7 @@ function sendTelegramAlert(r) {
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 2,
+            "unit": "Tab",
             "id": "ntg",
             "name": "NTG Sublingual (2 Tab)"
       },
@@ -2211,6 +2238,7 @@ function sendTelegramAlert(r) {
             "catId": "emergency-drugs",
             "catName": "ยาฉุกเฉินที่จำเป็น (Emergency Drug Box)",
             "minQty": 1,
+            "unit": "dose",
             "id": "antiplatelet",
             "name": "Antiplatelet (ASA / ACLS 1 dose)"
       },
@@ -2463,14 +2491,17 @@ function sendTelegramAlert(r) {
     function resetInspectionFormState() {
       inspectionFormState = {};
       CHECKLIST_ITEMS_78.forEach(item => {
-        const defQty = item.defaultQty !== undefined ? item.defaultQty : (item.minQty || 1);
+        const unitLabel = item.unit || (item.id.includes('oxygen-tank') ? 'PSI' : '');
+        const isPsi = unitLabel === 'PSI';
+        const defQty = item.defaultQty !== undefined ? item.defaultQty : (isPsi ? 2000 : (item.minQty || 1));
+        const initStatus = isPsi ? getPsiZoneInfo(defQty).status : 'READY';
         inspectionFormState[item.id] = { 
-          status: 'READY', 
+          status: initStatus, 
           note: '', 
           qty: defQty, 
           name: item.name, 
           catName: item.catName,
-          unit: item.unit || ''
+          unit: unitLabel
         };
       });
     }
@@ -2585,14 +2616,22 @@ function sendTelegramAlert(r) {
         block.className = 'category-block';
 
         const rowsHtml = items.map(item => {
+          const unitLabel = item.unit || (item.id.includes('oxygen-tank') ? 'PSI' : '');
+          const isPsi = unitLabel === 'PSI';
+          const defQty = item.defaultQty !== undefined ? item.defaultQty : (isPsi ? 2000 : (item.minQty || 1));
           if (!inspectionFormState[item.id]) {
-            inspectionFormState[item.id] = { status: 'READY', note: '', qty: item.minQty || 1, name: item.name, catName: meta.name };
+            inspectionFormState[item.id] = {
+              status: isPsi ? getPsiZoneInfo(defQty).status : 'READY',
+              note: '',
+              qty: defQty,
+              name: item.name,
+              catName: meta.name,
+              unit: unitLabel
+            };
           }
           const itemState = inspectionFormState[item.id];
-          const defQty = item.defaultQty !== undefined ? item.defaultQty : (item.minQty || 1);
           const currentQty = itemState.qty !== undefined ? itemState.qty : defQty;
-          const unitLabel = item.unit || (item.id.includes('oxygen-tank') ? 'PSI' : '');
-          const stepDelta = unitLabel === 'PSI' ? 100 : 1;
+          const stepDelta = isPsi ? 100 : 1;
 
           return `
             <div class="item-card">
@@ -2601,8 +2640,8 @@ function sendTelegramAlert(r) {
                   <span class="badge-num">${item.num}</span>
                   <div>
                     <div class="item-title">${escapeHtml(item.name)}</div>
-                    <div class="item-subtitle">${escapeHtml(item.id)} <span class="min-qty-text">(${unitLabel === 'PSI' ? 'โซนเตือน: < 500 PSI, วิกฤต: < 300 PSI' : 'ขั้นต่ำ: ' + (item.minQty || 1)})</span></div>
-                    ${unitLabel === 'PSI' || item.id.includes('oxygen-tank') ? `
+                    <div class="item-subtitle">${escapeHtml(item.id)} <span class="min-qty-text">(${isPsi ? 'โซนเตือน: < 500 PSI, วิกฤต: < 300 PSI' : 'ขั้นต่ำ: ' + (item.minQty || 1) + (unitLabel ? ' ' + escapeHtml(unitLabel) : '')})</span></div>
+                    ${isPsi ? `
                       <div id="psi_zone_${item.id}">${getPsiZoneInfo(currentQty).badgeHtml}</div>
                       <div class="psi-bar-wrapper">
                         <div class="psi-bar-bg">
@@ -2624,10 +2663,10 @@ function sendTelegramAlert(r) {
                 <div style="display: flex; align-items: center; gap: 0.4rem;">
                   <div class="qty-stepper">
                     <button class="btn-stepper" type="button" onclick="changeQty('${item.id}', -${stepDelta}, ${item.minQty || 1})"><i class="fa-solid fa-minus"></i></button>
-                    <input type="number" id="qty_${item.id}" class="qty-input ${unitLabel === 'PSI' ? 'psi-input-field' : ''}" value="${currentQty}" step="${stepDelta}" onchange="setCheckitemQty('${item.id}', this.value, ${item.minQty || 1})">
+                    <input type="number" min="0" id="qty_${item.id}" class="qty-input ${isPsi ? 'psi-input-field' : ''}" value="${currentQty}" step="${stepDelta}" oninput="setCheckitemQty('${item.id}', this.value, ${item.minQty || 1})" onchange="setCheckitemQty('${item.id}', this.value, ${item.minQty || 1})">
                     <button class="btn-stepper" type="button" onclick="changeQty('${item.id}', ${stepDelta}, ${item.minQty || 1})"><i class="fa-solid fa-plus"></i></button>
                   </div>
-                  ${unitLabel ? `<span class="unit-tag-badge">${unitLabel}</span>` : ''}
+                  ${unitLabel ? `<span class="unit-tag-badge">${escapeHtml(unitLabel)}</span>` : ''}
                 </div>
 
                 <div class="status-toggles">
@@ -2659,6 +2698,17 @@ function sendTelegramAlert(r) {
 
     function setAllItemsStatus(status) {
       CHECKLIST_ITEMS_78.forEach(item => {
+        if (status === 'READY') {
+          const isPsi = item.unit === 'PSI' || item.id.includes('oxygen-tank');
+          const minSafe = isPsi ? 500 : (item.minQty || 1);
+          const defQty = item.defaultQty !== undefined ? item.defaultQty : (isPsi ? 2000 : (item.minQty || 1));
+          const currQty = inspectionFormState[item.id] ? inspectionFormState[item.id].qty : defQty;
+          if (currQty === undefined || isNaN(currQty) || currQty < minSafe) {
+            const inputEl = document.getElementById('qty_' + item.id);
+            if (inputEl) inputEl.value = defQty;
+            setCheckitemQty(item.id, defQty, item.minQty || 1);
+          }
+        }
         setCheckitemStatus(item.id, status);
       });
       showToast(`ตั้งค่าให้รายการทั้งหมด 96 รายการ เป็น "${status === 'READY' ? 'พร้อมใช้งาน' : status}" แล้ว`, 'info');
@@ -2716,7 +2766,11 @@ function sendTelegramAlert(r) {
     function setCheckitemQty(itemId, value, minQty) {
       if (!inspectionFormState[itemId]) return;
       const qty = parseInt(value, 10);
-      const finalQty = isNaN(qty) ? 0 : qty;
+      const finalQty = isNaN(qty) ? 0 : Math.max(0, qty);
+      if (!isNaN(qty) && qty < 0) {
+        const inputEl = document.getElementById('qty_' + itemId);
+        if (inputEl) inputEl.value = 0;
+      }
       inspectionFormState[itemId].qty = finalQty;
       
       const elReady = document.getElementById('btn_' + itemId + '_READY');
@@ -2817,7 +2871,8 @@ function sendTelegramAlert(r) {
           catId: item.catId,
           catName: item.catName,
           status: st,
-          qty: state.qty !== undefined ? state.qty : (item.minQty || 1),
+          qty: state.qty !== undefined ? state.qty : (item.defaultQty !== undefined ? item.defaultQty : (item.minQty || 1)),
+          unit: state.unit || item.unit || (item.id.includes('oxygen-tank') ? 'PSI' : ''),
           note: state.note ? state.note.trim() : ''
         };
       });
@@ -2952,19 +3007,22 @@ function sendTelegramAlert(r) {
     }
 
     async function initSupabaseOrLocal() {
-      const savedUrl = localStorage.getItem('ambulance_supabase_url');
-      const savedKey = localStorage.getItem('ambulance_supabase_key');
+      const savedUrl = localStorage.getItem('ambulance_supabase_url') || DEFAULT_SUPABASE_URL;
+      const savedKey = localStorage.getItem('ambulance_supabase_key') || DEFAULT_SUPABASE_KEY;
 
       isSupabaseActive = !!(savedUrl && savedKey);
       
       if (isSupabaseActive) {
-         updateSyncBadge(true, 'Supabase & Telegram Sync Active');
+         updateSyncBadge(true, 'กำลังเชื่อมต่อ Supabase...');
          // Try fetching from Supabase
          const client = getSupabaseClient();
          if (client) {
             try {
                 const { data, error } = await client.from('inspections').select('*').order('timestamp', { ascending: false }).limit(100);
                 if (!error && data) {
+                    const hasTelegram = !!(localStorage.getItem('ambulance_telegram_token') && localStorage.getItem('ambulance_telegram_chatid'));
+                    updateSyncBadge(true, hasTelegram ? 'Supabase & Telegram Active' : 'Supabase Sync Active');
+
                     // Map data back to our format
                     const fetchedData = data.map(d => ({
                         id: d.id,
@@ -2980,7 +3038,7 @@ function sendTelegramAlert(r) {
                         items: d.items
                     }));
                     
-                    // Auto-sync: Check if local has records that Supabase doesn't have
+                    // Auto-sync: Check if local has REAL (non-mock) records that Supabase doesn't have
                     let localData = [];
                     const localDataRaw = localStorage.getItem('ambulance_inspections_data_78');
                     if (localDataRaw) {
@@ -2988,32 +3046,46 @@ function sendTelegramAlert(r) {
                     }
                     
                     const supabaseIds = new Set(fetchedData.map(d => d.id));
-                    const unsyncedRecords = localData.filter(r => !supabaseIds.has(r.id));
+                    const unsyncedRecords = localData.filter(r =>
+                        r && r.id &&
+                        !r.isMock &&
+                        !String(r.id).startsWith('mock_') &&
+                        !supabaseIds.has(r.id)
+                    );
                     
                     if (unsyncedRecords.length > 0) {
                         console.log('Found ' + unsyncedRecords.length + ' unsynced local records. Uploading to Supabase...');
-                        // Upload unsynced records
                         const sbRecords = unsyncedRecords.map(r => ({
                             id: r.id, vehicle: r.vehicle, inspector: r.inspector, shift: r.shift,
                             date_str: r.dateStr, timestamp: r.timestamp, readyCount: r.readyCount,
                             repairCount: r.repairCount, refillCount: r.refillCount, totalCount: r.totalCount, items: r.items
                         }));
                         
-                        // Async upload without blocking the UI load
+                        // Async upsert without blocking the UI load (ignoreDuplicates prevents duplicate key errors)
                         (async () => {
+                            let syncedCount = 0;
                             for (let i = 0; i < sbRecords.length; i += 50) {
                                 const batch = sbRecords.slice(i, i + 50);
                                 try {
-                                    await client.from('inspections').insert(batch);
+                                    const { error: upsertErr } = await client
+                                        .from('inspections')
+                                        .upsert(batch, { onConflict: 'id', ignoreDuplicates: true });
+                                    if (!upsertErr) {
+                                        syncedCount += batch.length;
+                                    } else {
+                                        console.warn('Auto-sync batch error:', upsertErr);
+                                    }
                                 } catch(err) {
                                     console.warn('Auto-sync batch failed:', err);
                                 }
                             }
-                            console.log('Auto-sync complete.');
-                            showToast('อัปเดตข้อมูลขึ้นฐานข้อมูลออนไลน์เรียบร้อยแล้ว', 'success');
+                            if (syncedCount > 0) {
+                                console.log('Auto-sync complete:', syncedCount);
+                                showToast(`อัปเดตข้อมูลค้างส่ง ${syncedCount} รายการขึ้นฐานข้อมูลออนไลน์แล้ว`, 'success');
+                            }
                         })();
                         
-                        // Merge local and fetched data
+                        // Merge local real unsynced records and fetched data
                         inspectionsData = [...unsyncedRecords, ...fetchedData].sort((a,b) => b.timestamp - a.timestamp);
                     } else {
                         inspectionsData = fetchedData;
@@ -3023,12 +3095,17 @@ function sendTelegramAlert(r) {
                     refreshActiveViews();
 
                 } else {
+                    console.warn('Supabase fetch error:', error);
+                    updateSyncBadge(false, 'Local Mode (Supabase Error)');
                     loadLocalData();
                 }
             } catch(e) {
+                console.warn('Supabase connection exception:', e);
+                updateSyncBadge(false, 'Local Mode (Offline)');
                 loadLocalData();
             }
          } else {
+            updateSyncBadge(false, 'Local Mode (Offline)');
             loadLocalData();
          }
       } else {
@@ -3065,7 +3142,8 @@ function sendTelegramAlert(r) {
                        catId: item.catId,
                        catName: item.catName,
                        status: 'READY',
-                       qty: item.minQty || 1,
+                       qty: item.defaultQty !== undefined ? item.defaultQty : (item.minQty || 1),
+                       unit: item.unit || (item.id.includes('oxygen-tank') ? 'PSI' : ''),
                        note: ''
                    };
                });
@@ -3100,8 +3178,8 @@ function sendTelegramAlert(r) {
     function getSupabaseClient() {
       if (supabaseClientInstance) return supabaseClientInstance;
       
-      const url = localStorage.getItem('ambulance_supabase_url') || document.getElementById('cfgSupabaseUrl').value;
-      const key = localStorage.getItem('ambulance_supabase_key') || document.getElementById('cfgSupabaseKey').value;
+      const url = localStorage.getItem('ambulance_supabase_url') || DEFAULT_SUPABASE_URL;
+      const key = localStorage.getItem('ambulance_supabase_key') || DEFAULT_SUPABASE_KEY;
       
       if (!url || !key || !window.supabase) {
         console.warn('Supabase credentials missing or SDK not loaded');
@@ -3119,7 +3197,7 @@ function sendTelegramAlert(r) {
       try {
         const { data, error } = await client
           .from('inspections')
-          .insert([{
+          .upsert([{
             id: record.id,
             vehicle: record.vehicle,
             inspector: record.inspector,
@@ -3131,23 +3209,27 @@ function sendTelegramAlert(r) {
             refillCount: record.refillCount,
             totalCount: record.totalCount,
             items: record.items
-          }]);
+          }], { onConflict: 'id' });
           
         if (error) throw error;
         showToast('🟢 บันทึกลง Supabase เรียบร้อยแล้ว', 'info');
       } catch (err) {
         console.warn('Failed to post to Supabase:', err);
-        showToast('⚠️ ไม่สามารถส่งไป Supabase ได้', 'warning');
+        showToast('⚠️ บันทึกในเครื่องแล้ว แต่ไม่สามารถส่งไป Supabase ได้', 'warning');
       }
     }
 
     function openConfigModal() {
-      const savedUrl = localStorage.getItem('ambulance_supabase_url') || 'https://ywgfigqpcnkrlohnjgzk.supabase.co';
+      const savedUrl = localStorage.getItem('ambulance_supabase_url') || DEFAULT_SUPABASE_URL;
+      const savedKey = localStorage.getItem('ambulance_supabase_key') || DEFAULT_SUPABASE_KEY;
       const savedToken = localStorage.getItem('ambulance_telegram_token') || DEFAULT_TELEGRAM_TOKEN;
       const savedChatId = localStorage.getItem('ambulance_telegram_chatid') || DEFAULT_TELEGRAM_CHAT_ID;
 
       const inputUrl = document.getElementById('cfgSupabaseUrl');
       if (inputUrl) inputUrl.value = savedUrl;
+
+      const inputKey = document.getElementById('cfgSupabaseKey');
+      if (inputKey) inputKey.value = savedKey;
 
       const inputToken = document.getElementById('cfgTelegramToken');
       if (inputToken) inputToken.value = savedToken;
@@ -3169,34 +3251,50 @@ function sendTelegramAlert(r) {
       const token = document.getElementById('cfgTelegramToken').value.trim();
       const chatId = document.getElementById('cfgTelegramChatId').value.trim();
 
-      if (!url) {
-        showToast('กรุณากรอก Web App URL ของ Supabase API', 'error');
+      if (!url || !key) {
+        showToast('กรุณากรอกทั้ง Supabase Project URL และ Anon Key', 'error');
         return;
       }
 
       localStorage.setItem('ambulance_supabase_url', url);
       localStorage.setItem('ambulance_supabase_key', key);
-      localStorage.setItem('ambulance_telegram_token', token);
-      localStorage.setItem('ambulance_telegram_chatid', chatId);
+      if (token) {
+        localStorage.setItem('ambulance_telegram_token', token);
+      } else {
+        localStorage.removeItem('ambulance_telegram_token');
+      }
+      if (chatId) {
+        localStorage.setItem('ambulance_telegram_chatid', chatId);
+      } else {
+        localStorage.removeItem('ambulance_telegram_chatid');
+      }
+
+      // Reset cached client so new URL/Key takes effect immediately
+      supabaseClientInstance = null;
 
       closeConfigModal();
       showToast('บันทึกการตั้งค่า Supabase & Telegram เรียบร้อยแล้ว!', 'success');
-      setTimeout(() => initSupabaseOrLocal(), 500);
+      setTimeout(() => initSupabaseOrLocal(), 300);
     }
 
     function clearSupabaseConfig() {
-      localStorage.setItem('ambulance_supabase_url', 'https://ywgfigqpcnkrlohnjgzk.supabase.co');
-      localStorage.setItem('ambulance_telegram_token', DEFAULT_TELEGRAM_TOKEN);
-      localStorage.setItem('ambulance_telegram_chatid', DEFAULT_TELEGRAM_CHAT_ID);
+      localStorage.setItem('ambulance_supabase_url', DEFAULT_SUPABASE_URL);
+      localStorage.setItem('ambulance_supabase_key', DEFAULT_SUPABASE_KEY);
+      localStorage.removeItem('ambulance_telegram_token');
+      localStorage.removeItem('ambulance_telegram_chatid');
 
       const inputUrl = document.getElementById('cfgSupabaseUrl');
-      if (inputUrl) inputUrl.value = 'https://ywgfigqpcnkrlohnjgzk.supabase.co';
+      if (inputUrl) inputUrl.value = DEFAULT_SUPABASE_URL;
+      const inputKey = document.getElementById('cfgSupabaseKey');
+      if (inputKey) inputKey.value = DEFAULT_SUPABASE_KEY;
       const inputToken = document.getElementById('cfgTelegramToken');
-      if (inputToken) inputToken.value = DEFAULT_TELEGRAM_TOKEN;
+      if (inputToken) inputToken.value = '';
       const inputChatId = document.getElementById('cfgTelegramChatId');
-      if (inputChatId) inputChatId.value = DEFAULT_TELEGRAM_CHAT_ID;
+      if (inputChatId) inputChatId.value = '';
 
-      showToast('คืนค่า URL และการตั้งค่า Telegram เป็นค่าเริ่มต้นเรียบร้อยแล้ว', 'info');
+      supabaseClientInstance = null;
+      showToast('คืนค่า Supabase เป็นค่าเริ่มต้นและล้างค่า Telegram แล้ว', 'info');
+      setTimeout(() => initSupabaseOrLocal(), 300);
     }
 
     function copyAppsScriptCode() {
@@ -3495,26 +3593,29 @@ function sendTelegramAlert(r) {
         CHECKLIST_ITEMS_78.forEach(item => {
           let st = 'READY';
           let note = '';
+          const unitLabel = item.unit || (item.id.includes('oxygen-tank') ? 'PSI' : '');
+          let qty = item.defaultQty !== undefined ? item.defaultQty : (unitLabel === 'PSI' ? 2000 : (item.minQty || 1));
 
           if (v.includes('คันที่ 2') && item.id === 'aed') {
             st = 'REPAIR'; note = 'แบตเตอรี่เตือนต่ำ แจ้งช่างเปลี่ยนแผ่น';
           } else if (v.includes('คันที่ 3') && item.id === 'nss-1000') {
-            st = 'REFILL'; note = 'เหลือ 1 ขวด ต้องเติมเข้าสต็อก';
+            st = 'REFILL'; qty = 1; note = 'เหลือ 1 ขวด ต้องเติมเข้าสต็อก';
           } else if (v.includes('คันที่ 4') && item.id === 'traffic-wand') {
             st = 'REPAIR'; note = 'ถ่านหมด ไฟกระพริบไม่ติด';
           } else if (v.includes('คันที่ 1') && item.id === 'oxygen-tank-2') {
-            st = 'REFILL'; note = 'แรงดันเหลือ 500 PSI ต้องสลับถุงเติม';
+            st = 'REFILL'; qty = 400; note = 'แรงดันเหลือ 400 PSI ต้องสลับถังเติม';
           }
 
           if (st === 'READY') readyCnt++;
           if (st === 'REPAIR') repairCnt++;
           if (st === 'REFILL') refillCnt++;
 
-          itemStates[item.id] = { id: item.id, name: item.name, catId: item.catId, catName: item.catName, status: st, note: note };
+          itemStates[item.id] = { id: item.id, name: item.name, catId: item.catId, catName: item.catName, status: st, qty: qty, unit: unitLabel, note: note };
         });
 
         mocks.push({
           id: 'mock_78_' + (Date.now() - idx * 10000),
+          isMock: true,
           vehicle: v,
           inspector: inspectors[idx % inspectors.length],
           shift: shifts[idx % shifts.length],
@@ -3540,6 +3641,7 @@ function sendTelegramAlert(r) {
       let icon = '<i class="fa-solid fa-circle-info"></i>';
       if (type === 'success') icon = '<i class="fa-solid fa-circle-check"></i>';
       if (type === 'error') icon = '<i class="fa-solid fa-circle-xmark"></i>';
+      if (type === 'warning') icon = '<i class="fa-solid fa-triangle-exclamation"></i>';
 
       toast.innerHTML = `${icon} <span>${escapeHtml(message)}</span>`;
       container.appendChild(toast);

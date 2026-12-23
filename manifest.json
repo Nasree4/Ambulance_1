@@ -1,8 +1,9 @@
-﻿{
+{
   "name": "ระบบตรวจเช็คอุปกรณ์รถพยาบาล",
   "short_name": "เช็ครถพยาบาล",
   "description": "ระบบตรวจเช็คอุปกรณ์รถพยาบาล โรงพยาบาลเจาะไอร้อง",
-  "start_url": "./4_78 (1).html",
+  "start_url": "./4_78.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#10b981",
