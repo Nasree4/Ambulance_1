@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ambulance-check-v3';
+const CACHE_NAME = 'ambulance-check-v4';
 const urlsToCache = [
   './4_78.html',
   './manifest.json',

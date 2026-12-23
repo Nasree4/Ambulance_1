@@ -17,9 +17,10 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&family=Inter:wght@500;600;700;800&display=swap">
 
-  <!-- Chart.js & Supabase CDN -->
+  <!-- Chart.js & Firebase Firestore CDN -->
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script>
     // PWA Service Worker Registration
     if ('serviceWorker' in navigator) {
@@ -1905,11 +1906,11 @@
         </div>
       </div>
       <div class="nav-actions">
-        <div class="sync-badge" id="syncStatusBadge" title="สถานะการเชื่อมต่อฐานข้อมูล">
+        <button type="button" class="sync-badge" id="syncStatusBadge" onclick="openConfigModal()" style="cursor: pointer; font-family: inherit;" title="คลิกเพื่อตั้งค่า Firebase & Telegram">
           <span class="status-dot local" id="statusDot"></span>
           <span id="syncStatusText">กำลังเชื่อมต่อ...</span>
-        </div>
-        <button type="button" class="btn-icon-header" id="btnOpenSettings" onclick="openConfigModal()" title="ตั้งค่า Supabase & Telegram" aria-label="ตั้งค่าระบบ">
+        </button>
+        <button type="button" class="btn-icon-header" id="btnOpenSettings" onclick="openConfigModal()" title="ตั้งค่า Firebase & Telegram" aria-label="ตั้งค่าระบบ">
           <i class="fa-solid fa-gear"></i>
         </button>
       </div>
@@ -2105,7 +2106,7 @@
           </select>
         </div>
         <div>
-          <button type="button" class="btn-secondary" id="btnRefreshDashboard" onclick="refreshFromSupabase()">
+          <button type="button" class="btn-secondary" id="btnRefreshDashboard" onclick="refreshFromFirebase()">
             <i class="fa-solid fa-rotate" id="refreshDashIcon"></i> ดึงข้อมูลล่าสุด
           </button>
         </div>
@@ -2216,7 +2217,7 @@
         </div>
 
         <div style="display: flex; gap: 0.5rem;">
-          <button type="button" class="btn-secondary" onclick="refreshFromSupabase()">
+          <button type="button" class="btn-secondary" onclick="refreshFromFirebase()">
             <i class="fa-solid fa-rotate"></i> รีเฟรช
           </button>
           <button type="button" class="btn-secondary" onclick="exportHistoryCSV()">
@@ -2321,28 +2322,80 @@
     </div>
   </div>
 
-  <!-- MODAL: Configuration (Supabase & Telegram) -->
+  <!-- MODAL: Configuration (Firebase & Telegram) -->
   <div class="modal-backdrop" id="configModal" onclick="handleBackdropClick(event, 'configModal')">
-    <div class="modal-box" style="max-width: 680px;">
+    <div class="modal-box" style="max-width: 700px;">
       <div class="modal-header">
-        <h3><i class="fa-solid fa-sliders"></i> ตั้งค่าระบบ Supabase & Telegram</h3>
+        <h3><i class="fa-solid fa-sliders"></i> ตั้งค่าระบบ Firebase Firestore & Telegram</h3>
         <button type="button" class="modal-close" onclick="closeModal('configModal')" aria-label="ปิด">&times;</button>
       </div>
       <div class="modal-body">
 
-        <!-- Section 1: Supabase Config -->
+        <!-- Section 1: Firebase Firestore Config -->
         <div style="margin-bottom: 1.35rem; border-bottom: 1px solid var(--border); padding-bottom: 1.15rem;">
-          <h4 style="font-size: 0.96rem; color: var(--primary-dark); margin-bottom: 0.65rem;">
-            <i class="fa-solid fa-database"></i> 1. ตั้งค่า Supabase Database
+          <h4 style="font-size: 0.96rem; color: var(--primary-dark); margin-bottom: 0.55rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <span><i class="fa-solid fa-fire" style="color: #ea580c;"></i> 1. ตั้งค่า Firebase Firestore (ฟรี ไม่ Pause อัตโนมัติ)</span>
+            <button type="button" class="btn-secondary" style="min-height: 36px; padding: 0.3rem 0.75rem; font-size: 0.82rem; border-color: var(--primary); color: var(--primary-dark);" id="btnTestFirebase" onclick="testFirebaseConnection()">
+              <i class="fa-solid fa-plug-circle-check"></i> ทดสอบเชื่อมต่อ Firebase
+            </button>
           </h4>
-          <div class="form-group" style="margin-bottom: 0.65rem;">
-            <label for="cfgSupabaseUrl">Supabase Project URL</label>
-            <input type="url" id="cfgSupabaseUrl" class="form-control" value="https://ywgfigqpcnkrlohnjgzk.supabase.co" placeholder="https://xxxx.supabase.co">
+
+          <div id="firebaseTestResult" style="display: none; padding: 0.65rem 0.85rem; border-radius: 9px; font-size: 0.84rem; font-weight: 600; margin-bottom: 0.75rem;"></div>
+
+          <!-- Quick Paste firebaseConfig helper -->
+          <div style="background: var(--bg-subtle); border: 1px dashed var(--border-strong); border-radius: 10px; padding: 0.75rem; margin-bottom: 0.85rem;">
+            <label for="cfgFirebaseSnippet" style="display: block; font-size: 0.82rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 0.35rem;">
+              <i class="fa-solid fa-wand-magic-sparkles" style="color: var(--primary);"></i> วางโค้ด <code>firebaseConfig</code> จาก Firebase Console เพื่อกรอกอัตโนมัติ (ทางลัด)
+            </label>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <textarea id="cfgFirebaseSnippet" class="form-control" style="font-family: monospace; font-size: 0.76rem; min-height: 58px; height: 64px; flex: 1; min-width: 200px;" placeholder='วาง const firebaseConfig = { apiKey: "...", projectId: "..." }; ที่นี่ แล้วกดปุ่มดึงค่า'></textarea>
+              <button type="button" class="btn-secondary" style="align-self: stretch;" onclick="parseFirebaseConfigSnippet()">
+                <i class="fa-solid fa-bolt"></i> ดึงค่าอัตโนมัติ
+              </button>
+            </div>
           </div>
-          <div class="form-group">
-            <label for="cfgSupabaseKey">Supabase Anon Key</label>
-            <input type="text" id="cfgSupabaseKey" class="form-control" value="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3Z2ZpZ3FwY25rcmxvaG5qZ3prIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3NDk4MDcsImV4cCI6MjEwNTMyNTgwN30.nxWhcQYacBMVYmuaYkod3HIpfXaLIzRXQ5oE7__9seI" placeholder="eyJh...">
+
+          <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem;">
+            <div class="form-group">
+              <label for="cfgFirebaseProjectId">Project ID *</label>
+              <input type="text" id="cfgFirebaseProjectId" class="form-control" placeholder="เช่น ems-choairong" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="cfgFirebaseApiKey">Web API Key *</label>
+              <input type="text" id="cfgFirebaseApiKey" class="form-control" placeholder="เช่น AIzaSy..." autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="cfgFirebaseAuthDomain">Auth Domain (เว้นว่างได้)</label>
+              <input type="text" id="cfgFirebaseAuthDomain" class="form-control" placeholder="xxxx.firebaseapp.com" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label for="cfgFirebaseAppId">App ID (เว้นว่างได้)</label>
+              <input type="text" id="cfgFirebaseAppId" class="form-control" placeholder="1:123456:web:abcdef" autocomplete="off">
+            </div>
           </div>
+
+          <details class="gas-details" style="margin-top: 0.85rem;">
+            <summary>
+              <span><i class="fa-solid fa-shield-halved" style="color: var(--primary);"></i> ตัวอย่าง Firestore Security Rules (คัดลอกไปวางในแท็บ Rules ของ Firebase)</span>
+              <i class="fa-solid fa-chevron-down" style="font-size: 0.8rem;"></i>
+            </summary>
+            <div style="margin-top: 0.65rem;">
+              <div style="display: flex; justify-content: flex-end; margin-bottom: 0.4rem;">
+                <button type="button" class="btn-secondary" style="min-height: 32px; padding: 0.2rem 0.6rem; font-size: 0.76rem;" onclick="copyFirestoreRules()">
+                  <i class="fa-solid fa-copy"></i> คัดลอก Rules
+                </button>
+              </div>
+              <textarea id="firestoreRulesText" class="form-control" style="font-family: monospace; font-size: 0.76rem; height: 115px; background: #ffffff;" readonly>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /inspections/{docId} {
+      allow read, create, update: if true;
+      allow delete: if false;
+    }
+  }
+}</textarea>
+            </div>
+          </details>
         </div>
 
         <!-- Section 2: Telegram Bot Config -->
@@ -2435,8 +2488,8 @@ function sendTelegramAlert(r) {
         </details>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn-secondary" onclick="clearSupabaseConfig()">คืนค่าเริ่มต้น</button>
-        <button type="button" class="btn-primary" onclick="saveSupabaseConfig()">
+        <button type="button" class="btn-secondary" onclick="clearFirebaseConfig()">ล้างค่าที่บันทึกไว้</button>
+        <button type="button" class="btn-primary" onclick="saveFirebaseConfig()">
           <i class="fa-solid fa-floppy-disk"></i> บันทึกการตั้งค่า
         </button>
       </div>
@@ -2447,9 +2500,13 @@ function sendTelegramAlert(r) {
 
   <!-- APPLICATION LOGIC CODE -->
   <script>
-    // Supabase public project config (ensure Row Level Security is enabled on table `inspections`)
-    const DEFAULT_SUPABASE_URL = "https://ywgfigqpcnkrlohnjgzk.supabase.co";
-    const DEFAULT_SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inl3Z2ZpZ3FwY25rcmxvaG5qZ3prIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODk3NDk4MDcsImV4cCI6MjEwNTMyNTgwN30.nxWhcQYacBMVYmuaYkod3HIpfXaLIzRXQ5oE7__9seI";
+    // Firebase Firestore public web config (replace empty strings with your Firebase Console config to auto-connect all devices)
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: "",
+      authDomain: "",
+      projectId: "",
+      appId: ""
+    };
 
     // Security: Do NOT hardcode Telegram Bot Token or Chat ID in public source code.
     // Configure them via the Settings modal (stored locally per device) or via a backend proxy/Edge Function.
@@ -3292,7 +3349,7 @@ function sendTelegramAlert(r) {
     let searchQuery = '';
     let inspectionFormState = {};
     let inspectionsData = [];
-    let isSupabaseActive = false;
+    let isFirebaseActive = false;
     let isSubmitting = false;
     let barChartObj = null;
     let doughnutChartObj = null;
@@ -3308,7 +3365,7 @@ function sendTelegramAlert(r) {
       renderChecklistCategories();
       updateLiveSummaryBar();
       updateStepperProgressText();
-      initSupabaseOrLocal();
+      initFirebaseOrLocal();
 
       // Close modals on Escape key
       document.addEventListener('keydown', (e) => {
@@ -4308,7 +4365,7 @@ function sendTelegramAlert(r) {
         showToast(`บันทึกผลการตรวจ ${savedVehicleChoice} เรียบร้อยแล้ว`, 'success');
 
         const tasks = [];
-        if (isSupabaseActive) tasks.push(saveToSupabase(record));
+        if (isFirebaseActive) tasks.push(saveToFirebase(record));
         tasks.push(sendTelegramNotification(record));
         await Promise.allSettled(tasks);
 
@@ -4435,114 +4492,241 @@ function sendTelegramAlert(r) {
       }
     }
 
-    // SUPABASE & LOCAL SYNC
-    async function refreshFromSupabase() {
+    // FIREBASE FIRESTORE & LOCAL SYNC
+    let firestoreDbInstance = null;
+    let activeFirebaseConfigSig = '';
+    let firestoreUnsubscribe = null;
+
+    function getFirebaseConfig() {
+      let saved = null;
+      const raw = localStorage.getItem('ambulance_firebase_config');
+      if (raw) {
+        try { saved = JSON.parse(raw); } catch (e) { saved = null; }
+      }
+      const projectId = ((saved && saved.projectId) || DEFAULT_FIREBASE_CONFIG.projectId || '').trim();
+      const apiKey = ((saved && saved.apiKey) || DEFAULT_FIREBASE_CONFIG.apiKey || '').trim();
+      const authDomain = ((saved && saved.authDomain) || DEFAULT_FIREBASE_CONFIG.authDomain || (projectId ? `${projectId}.firebaseapp.com` : '')).trim();
+      const appId = ((saved && saved.appId) || DEFAULT_FIREBASE_CONFIG.appId || '').trim();
+      return { apiKey, authDomain, projectId, appId };
+    }
+
+    function isFirebaseConfigValid(cfg) {
+      return !!(cfg && cfg.apiKey && cfg.projectId);
+    }
+
+    function diagnoseFirebaseError(err) {
+      const code = (err && err.code) ? String(err.code).toLowerCase() : '';
+      const msg = (err && err.message) ? String(err.message) : String(err || '');
+      const low = (code + ' ' + msg).toLowerCase();
+
+      if (low.includes('permission-denied') || low.includes('missing or insufficient permissions')) {
+        return 'ติดสิทธิ์ Firestore Rules — กรุณาคัดลอก Rules ด้านล่างไปวางใน Firebase Console → Firestore Database → Rules แล้วกด Publish';
+      }
+      if (low.includes('not-found') || low.includes('does not exist') || low.includes('database (default) does not exist')) {
+        return 'ยังไม่ได้เปิดใช้งาน Firestore Database — ไปที่ Firebase Console → Build → Firestore Database → Create database';
+      }
+      if (low.includes('api-key') || low.includes('invalid key') || low.includes('api key not valid')) {
+        return 'Web API Key ไม่ถูกต้อง — ตรวจสอบค่าจาก Project Settings ใน Firebase Console';
+      }
+      if (low.includes('unavailable') || low.includes('offline') || low.includes('network') || low.includes('failed to fetch')) {
+        return 'ไม่สามารถติดต่อเซิร์ฟเวอร์ Firebase ได้ — ตรวจสอบอินเทอร์เน็ตหรือ Project ID ให้ถูกต้อง';
+      }
+      return msg || code || 'เกิดข้อผิดพลาดในการเชื่อมต่อ Firebase';
+    }
+
+    async function ensureFirestoreDb(cfg) {
+      if (!isFirebaseConfigValid(cfg) || !window.firebase || !window.firebase.firestore) {
+        return null;
+      }
+      const sig = `${cfg.projectId}|${cfg.apiKey}|${cfg.authDomain}|${cfg.appId}`;
+      if (firestoreDbInstance && activeFirebaseConfigSig === sig) {
+        return firestoreDbInstance;
+      }
+
+      if (firestoreUnsubscribe) {
+        try { firestoreUnsubscribe(); } catch (e) {}
+        firestoreUnsubscribe = null;
+      }
+
+      // Tear down existing default app if config changed
+      const existingDefault = window.firebase.apps.find(a => a.name === '[DEFAULT]');
+      if (existingDefault) {
+        try { await existingDefault.delete(); } catch (e) { console.warn('Firebase app delete warn:', e); }
+      }
+
+      const appConfig = {
+        apiKey: cfg.apiKey,
+        authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`,
+        projectId: cfg.projectId
+      };
+      if (cfg.appId) appConfig.appId = cfg.appId;
+
+      const app = window.firebase.initializeApp(appConfig);
+      const db = app.firestore();
+      try {
+        await db.enablePersistence({ synchronizeTabs: true });
+      } catch (persistErr) {
+        // Ignore multi-tab or private-browsing persistence warnings
+        console.log('Firestore persistence note:', persistErr && persistErr.code);
+      }
+
+      firestoreDbInstance = db;
+      activeFirebaseConfigSig = sig;
+      return db;
+    }
+
+    function mapFirestoreDoc(doc) {
+      const d = doc.data() || {};
+      return {
+        id: d.id || doc.id,
+        vehicle: d.vehicle,
+        inspector: d.inspector,
+        shift: d.shift,
+        dateStr: d.dateStr || d.date_str || '-',
+        timestamp: d.timestamp || 0,
+        readyCount: d.readyCount || 0,
+        repairCount: d.repairCount || 0,
+        refillCount: d.refillCount || 0,
+        totalCount: d.totalCount || CHECKLIST_ITEMS_78.length,
+        items: d.items || {}
+      };
+    }
+
+    function toFirestorePayload(record) {
+      return {
+        id: record.id,
+        vehicle: record.vehicle,
+        inspector: record.inspector,
+        shift: record.shift,
+        dateStr: record.dateStr,
+        timestamp: record.timestamp,
+        readyCount: record.readyCount,
+        repairCount: record.repairCount,
+        refillCount: record.refillCount,
+        totalCount: record.totalCount,
+        items: record.items
+      };
+    }
+
+    async function refreshFromFirebase() {
       const icon = document.getElementById('refreshDashIcon');
       if (icon) icon.classList.add('spin');
-      await initSupabaseOrLocal(true);
+      await initFirebaseOrLocal(true);
       if (icon) icon.classList.remove('spin');
     }
 
-    async function initSupabaseOrLocal(showFeedback = false) {
-      const savedUrl = localStorage.getItem('ambulance_supabase_url') || DEFAULT_SUPABASE_URL;
-      const savedKey = localStorage.getItem('ambulance_supabase_key') || DEFAULT_SUPABASE_KEY;
+    async function initFirebaseOrLocal(showFeedback = false) {
+      const cfg = getFirebaseConfig();
+      isFirebaseActive = isFirebaseConfigValid(cfg);
 
-      isSupabaseActive = !!(savedUrl && savedKey);
-
-      if (isSupabaseActive) {
-        updateSyncBadge(true, 'กำลังเชื่อมต่อ...');
-        const client = getSupabaseClient();
-        if (client) {
-          try {
-            const { data, error } = await client
-              .from('inspections')
-              .select('*')
-              .order('timestamp', { ascending: false })
-              .limit(100);
-
-            if (!error && data) {
-              const hasTelegram = !!(localStorage.getItem('ambulance_telegram_token') && localStorage.getItem('ambulance_telegram_chatid'));
-              updateSyncBadge(true, hasTelegram ? 'Supabase + Telegram' : 'Supabase Online');
-
-              const fetchedData = data.map(d => ({
-                id: d.id,
-                vehicle: d.vehicle,
-                inspector: d.inspector,
-                shift: d.shift,
-                dateStr: d.date_str,
-                timestamp: d.timestamp,
-                readyCount: d.readyCount,
-                repairCount: d.repairCount,
-                refillCount: d.refillCount,
-                totalCount: d.totalCount,
-                items: d.items
-              }));
-
-              let localData = [];
-              const localDataRaw = localStorage.getItem('ambulance_inspections_data_78');
-              if (localDataRaw) {
-                try { localData = JSON.parse(localDataRaw); } catch (e) {}
-              }
-
-              const supabaseIds = new Set(fetchedData.map(d => d.id));
-              const unsyncedRecords = localData.filter(r =>
-                r && r.id &&
-                !r.isMock &&
-                !String(r.id).startsWith('mock_') &&
-                !supabaseIds.has(r.id)
-              );
-
-              if (unsyncedRecords.length > 0) {
-                const sbRecords = unsyncedRecords.map(r => ({
-                  id: r.id, vehicle: r.vehicle, inspector: r.inspector, shift: r.shift,
-                  date_str: r.dateStr, timestamp: r.timestamp, readyCount: r.readyCount,
-                  repairCount: r.repairCount, refillCount: r.refillCount, totalCount: r.totalCount, items: r.items
-                }));
-
-                (async () => {
-                  let syncedCount = 0;
-                  for (let i = 0; i < sbRecords.length; i += 50) {
-                    const batch = sbRecords.slice(i, i + 50);
-                    try {
-                      const { error: upsertErr } = await client
-                        .from('inspections')
-                        .upsert(batch, { onConflict: 'id', ignoreDuplicates: true });
-                      if (!upsertErr) syncedCount += batch.length;
-                    } catch (err) {
-                      console.warn('Auto-sync batch failed:', err);
-                    }
-                  }
-                  if (syncedCount > 0) {
-                    showToast(`อัปเดตข้อมูลค้างส่ง ${syncedCount} รายการขึ้นฐานข้อมูลออนไลน์แล้ว`, 'success');
-                  }
-                })();
-
-                inspectionsData = [...unsyncedRecords, ...fetchedData].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-              } else {
-                inspectionsData = fetchedData;
-              }
-
-              saveLocalDataSilently();
-              if (showFeedback) showToast('ดึงข้อมูลล่าสุดจาก Supabase เรียบร้อยแล้ว', 'success');
-            } else {
-              console.warn('Supabase fetch error:', error);
-              updateSyncBadge(false, 'Offline (Local)');
-              loadLocalData();
-              if (showFeedback) showToast('ไม่สามารถดึงข้อมูลจาก Supabase ได้ ใช้ข้อมูลในเครื่องแทน', 'warning');
-            }
-          } catch (e) {
-            console.warn('Supabase connection exception:', e);
-            updateSyncBadge(false, 'Offline (Local)');
-            loadLocalData();
-            if (showFeedback) showToast('ขาดการเชื่อมต่ออินเทอร์เน็ต ใช้ข้อมูลในเครื่องแทน', 'warning');
-          }
-        } else {
-          updateSyncBadge(false, 'Offline (Local)');
-          loadLocalData();
+      if (!isFirebaseActive) {
+        updateSyncBadge(false, 'ตั้งค่า Firebase ⚙️');
+        loadLocalData();
+        updateVehicleStatusCards();
+        updateInspectorDatalist();
+        refreshActiveViews();
+        if (showFeedback) {
+          showToast('ยังไม่ได้ตั้งค่า Firebase — กดไอคอน ⚙️ เพื่อใส่ Project ID และ API Key', 'info');
         }
-      } else {
+        return;
+      }
+
+      updateSyncBadge(true, 'กำลังเชื่อมต่อ Firebase...');
+      const db = await ensureFirestoreDb(cfg);
+      if (!db) {
         updateSyncBadge(false, 'Offline (Local)');
         loadLocalData();
+        updateVehicleStatusCards();
+        updateInspectorDatalist();
+        refreshActiveViews();
+        if (showFeedback) showToast('โหลด Firebase SDK ไม่สำเร็จ ใช้ข้อมูลในเครื่องแทน', 'warning');
+        return;
+      }
+
+      try {
+        const snapshot = await db
+          .collection('inspections')
+          .orderBy('timestamp', 'desc')
+          .limit(100)
+          .get();
+
+        const hasTelegram = !!(localStorage.getItem('ambulance_telegram_token') && localStorage.getItem('ambulance_telegram_chatid'));
+        updateSyncBadge(true, hasTelegram ? 'Firebase + Telegram' : 'Firebase Online');
+
+        const fetchedData = snapshot.docs.map(mapFirestoreDoc);
+
+        // Auto-sync real unsynced local records (skip mock records)
+        let localData = [];
+        const localDataRaw = localStorage.getItem('ambulance_inspections_data_78');
+        if (localDataRaw) {
+          try { localData = JSON.parse(localDataRaw); } catch (e) {}
+        }
+
+        const remoteIds = new Set(fetchedData.map(d => d.id));
+        const unsyncedRecords = localData.filter(r =>
+          r && r.id &&
+          !r.isMock &&
+          !String(r.id).startsWith('mock_') &&
+          !remoteIds.has(r.id)
+        );
+
+        if (unsyncedRecords.length > 0) {
+          (async () => {
+            let syncedCount = 0;
+            for (let i = 0; i < unsyncedRecords.length; i += 20) {
+              const chunk = unsyncedRecords.slice(i, i + 20);
+              const batch = db.batch();
+              chunk.forEach(r => {
+                const ref = db.collection('inspections').doc(String(r.id));
+                batch.set(ref, toFirestorePayload(r), { merge: true });
+              });
+              try {
+                await batch.commit();
+                syncedCount += chunk.length;
+              } catch (err) {
+                console.warn('Firestore auto-sync batch failed:', err);
+              }
+            }
+            if (syncedCount > 0) {
+              showToast(`ซิงก์ข้อมูลค้างส่ง ${syncedCount} รายการขึ้น Firebase แล้ว`, 'success');
+            }
+          })();
+          inspectionsData = [...unsyncedRecords, ...fetchedData].sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+        } else {
+          inspectionsData = fetchedData;
+        }
+
+        saveLocalDataSilently();
+
+        // Attach real-time listener so all nurses see live updates immediately
+        if (firestoreUnsubscribe) {
+          try { firestoreUnsubscribe(); } catch (e) {}
+        }
+        firestoreUnsubscribe = db
+          .collection('inspections')
+          .orderBy('timestamp', 'desc')
+          .limit(100)
+          .onSnapshot((liveSnap) => {
+            const liveRecords = liveSnap.docs.map(mapFirestoreDoc);
+            if (liveRecords.length > 0 || inspectionsData.every(r => !r.isMock && !String(r.id).startsWith('mock_'))) {
+              inspectionsData = liveRecords;
+              saveLocalDataSilently();
+              updateVehicleStatusCards();
+              updateInspectorDatalist();
+              refreshActiveViews();
+            }
+          }, (snapErr) => {
+            console.warn('Firestore realtime listener error:', snapErr);
+          });
+
+        if (showFeedback) showToast(`ดึงข้อมูลล่าสุดจาก Firebase แล้ว (${fetchedData.length} รายการ)`, 'success');
+      } catch (e) {
+        console.warn('Firebase connection error:', e);
+        updateSyncBadge(false, 'Firebase Error ⚙️');
+        loadLocalData();
+        if (showFeedback) {
+          showToast(`เชื่อมต่อ Firebase ไม่สำเร็จ: ${diagnoseFirebaseError(e)}`, 'warning');
+        }
       }
 
       updateVehicleStatusCards();
@@ -4609,48 +4793,118 @@ function sendTelegramAlert(r) {
       if (activeTab && activeTab.id === 'historyTab') filterHistoryTable();
     }
 
-    let supabaseClientInstance = null;
-    function getSupabaseClient() {
-      if (supabaseClientInstance) return supabaseClientInstance;
-
-      const url = localStorage.getItem('ambulance_supabase_url') || DEFAULT_SUPABASE_URL;
-      const key = localStorage.getItem('ambulance_supabase_key') || DEFAULT_SUPABASE_KEY;
-
-      if (!url || !key || !window.supabase) {
-        console.warn('Supabase credentials missing or SDK not loaded');
-        return null;
-      }
-
-      supabaseClientInstance = window.supabase.createClient(url, key);
-      return supabaseClientInstance;
-    }
-
-    async function saveToSupabase(record) {
-      const client = getSupabaseClient();
-      if (!client) return;
+    async function saveToFirebase(record) {
+      const cfg = getFirebaseConfig();
+      const db = await ensureFirestoreDb(cfg);
+      if (!db) return;
 
       try {
-        const { error } = await client
-          .from('inspections')
-          .upsert([{
-            id: record.id,
-            vehicle: record.vehicle,
-            inspector: record.inspector,
-            shift: record.shift,
-            date_str: record.dateStr,
-            timestamp: record.timestamp,
-            readyCount: record.readyCount,
-            repairCount: record.repairCount,
-            refillCount: record.refillCount,
-            totalCount: record.totalCount,
-            items: record.items
-          }], { onConflict: 'id' });
-
-        if (error) throw error;
-        showToast('ซิงก์ข้อมูลขึ้น Supabase เรียบร้อยแล้ว', 'info');
+        await db
+          .collection('inspections')
+          .doc(String(record.id))
+          .set(toFirestorePayload(record), { merge: true });
+        showToast('ซิงก์ข้อมูลขึ้น Firebase Firestore เรียบร้อยแล้ว', 'info');
       } catch (err) {
-        console.warn('Failed to post to Supabase:', err);
-        showToast('บันทึกในเครื่องแล้ว แต่ไม่สามารถส่งไป Supabase ได้ (จะซิงก์อัตโนมัติเมื่อออนไลน์)', 'warning');
+        console.warn('Failed to write to Firebase:', err);
+        showToast(`บันทึกในเครื่องแล้ว แต่ส่งไป Firebase ไม่สำเร็จ: ${diagnoseFirebaseError(err)}`, 'warning');
+      }
+    }
+
+    function parseFirebaseConfigSnippet() {
+      const rawEl = document.getElementById('cfgFirebaseSnippet');
+      const raw = rawEl ? rawEl.value : '';
+      if (!raw || !raw.trim()) {
+        showToast('กรุณาวางโค้ด firebaseConfig ก่อนกดดึงค่า', 'error');
+        return;
+      }
+
+      const extract = (key) => {
+        const re = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+        const m = raw.match(re);
+        return m ? m[1].trim() : '';
+      };
+
+      const apiKey = extract('apiKey');
+      const projectId = extract('projectId');
+      const authDomain = extract('authDomain');
+      const appId = extract('appId');
+
+      if (!apiKey && !projectId) {
+        showToast('ไม่พบค่า apiKey หรือ projectId ในข้อความที่วาง', 'error');
+        return;
+      }
+
+      if (projectId) document.getElementById('cfgFirebaseProjectId').value = projectId;
+      if (apiKey) document.getElementById('cfgFirebaseApiKey').value = apiKey;
+      if (authDomain) document.getElementById('cfgFirebaseAuthDomain').value = authDomain;
+      if (appId) document.getElementById('cfgFirebaseAppId').value = appId;
+
+      showToast('ดึงค่าจาก firebaseConfig เรียบร้อยแล้ว! กด "ทดสอบเชื่อมต่อ" หรือ "บันทึกการตั้งค่า" ได้เลย', 'success');
+    }
+
+    function showFirebaseTestBox(type, htmlMsg) {
+      const box = document.getElementById('firebaseTestResult');
+      if (!box) return;
+      box.style.display = 'block';
+      if (type === 'success') {
+        box.style.background = 'var(--success-bg)';
+        box.style.color = '#047857';
+        box.style.border = '1px solid var(--success-border)';
+      } else if (type === 'error') {
+        box.style.background = 'var(--danger-bg)';
+        box.style.color = '#b91c1c';
+        box.style.border = '1px solid var(--danger-border)';
+      } else {
+        box.style.background = 'var(--accent-light)';
+        box.style.color = '#0369a1';
+        box.style.border = '1px solid #bae6fd';
+      }
+      box.innerHTML = htmlMsg;
+    }
+
+    async function testFirebaseConnection() {
+      const projectId = document.getElementById('cfgFirebaseProjectId').value.trim();
+      const apiKey = document.getElementById('cfgFirebaseApiKey').value.trim();
+      const authDomain = document.getElementById('cfgFirebaseAuthDomain').value.trim() || (projectId ? `${projectId}.firebaseapp.com` : '');
+      const appId = document.getElementById('cfgFirebaseAppId').value.trim();
+
+      if (!projectId || !apiKey) {
+        showFirebaseTestBox('error', '<i class="fa-solid fa-circle-xmark"></i> กรุณากรอกอย่างน้อย Project ID และ Web API Key');
+        return;
+      }
+
+      if (!window.firebase || !window.firebase.firestore) {
+        showFirebaseTestBox('error', '<i class="fa-solid fa-circle-xmark"></i> โหลด Firebase SDK ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรชหน้า');
+        return;
+      }
+
+      const btn = document.getElementById('btnTestFirebase');
+      if (btn) btn.disabled = true;
+      showFirebaseTestBox('info', '<i class="fa-solid fa-spinner spin"></i> กำลังทดสอบเชื่อมต่อเซิร์ฟเวอร์ Firebase...');
+
+      const tempName = 'test_conn_' + Date.now();
+      let tempApp = null;
+      try {
+        const testCfg = { apiKey, authDomain, projectId };
+        if (appId) testCfg.appId = appId;
+        tempApp = window.firebase.initializeApp(testCfg, tempName);
+        const tempDb = tempApp.firestore();
+        const snap = await tempDb.collection('inspections').limit(5).get({ source: 'server' });
+        showFirebaseTestBox(
+          'success',
+          `<i class="fa-solid fa-circle-check"></i> เชื่อมต่อ Firebase สำเร็จ! (Project: <strong>${escapeHtml(projectId)}</strong> • พบข้อมูลตัวอย่าง ${snap.size} รายการ) กด "บันทึกการตั้งค่า" ด้านล่างได้เลย`
+        );
+      } catch (err) {
+        console.warn('Firebase test failed:', err);
+        showFirebaseTestBox(
+          'error',
+          `<i class="fa-solid fa-circle-xmark"></i> เชื่อมต่อไม่สำเร็จ: ${escapeHtml(diagnoseFirebaseError(err))}`
+        );
+      } finally {
+        if (tempApp) {
+          try { await tempApp.delete(); } catch (e) {}
+        }
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -4667,15 +4921,24 @@ function sendTelegramAlert(r) {
     }
 
     function openConfigModal() {
-      const savedUrl = localStorage.getItem('ambulance_supabase_url') || DEFAULT_SUPABASE_URL;
-      const savedKey = localStorage.getItem('ambulance_supabase_key') || DEFAULT_SUPABASE_KEY;
+      const cfg = getFirebaseConfig();
       const savedToken = localStorage.getItem('ambulance_telegram_token') || DEFAULT_TELEGRAM_TOKEN;
       const savedChatId = localStorage.getItem('ambulance_telegram_chatid') || DEFAULT_TELEGRAM_CHAT_ID;
 
-      const inputUrl = document.getElementById('cfgSupabaseUrl');
-      if (inputUrl) inputUrl.value = savedUrl;
-      const inputKey = document.getElementById('cfgSupabaseKey');
-      if (inputKey) inputKey.value = savedKey;
+      const elProj = document.getElementById('cfgFirebaseProjectId');
+      if (elProj) elProj.value = cfg.projectId || '';
+      const elKey = document.getElementById('cfgFirebaseApiKey');
+      if (elKey) elKey.value = cfg.apiKey || '';
+      const elAuth = document.getElementById('cfgFirebaseAuthDomain');
+      if (elAuth) elAuth.value = cfg.authDomain || '';
+      const elApp = document.getElementById('cfgFirebaseAppId');
+      if (elApp) elApp.value = cfg.appId || '';
+      const elSnippet = document.getElementById('cfgFirebaseSnippet');
+      if (elSnippet) elSnippet.value = '';
+
+      const testBox = document.getElementById('firebaseTestResult');
+      if (testBox) testBox.style.display = 'none';
+
       const inputToken = document.getElementById('cfgTelegramToken');
       if (inputToken) inputToken.value = savedToken;
       const inputChatId = document.getElementById('cfgTelegramChatId');
@@ -4684,49 +4947,72 @@ function sendTelegramAlert(r) {
       document.getElementById('configModal').classList.add('open');
     }
 
-    function saveSupabaseConfig() {
-      const url = document.getElementById('cfgSupabaseUrl').value.trim();
-      const key = document.getElementById('cfgSupabaseKey').value.trim();
+    function saveFirebaseConfig() {
+      const projectId = document.getElementById('cfgFirebaseProjectId').value.trim();
+      const apiKey = document.getElementById('cfgFirebaseApiKey').value.trim();
+      const authDomain = document.getElementById('cfgFirebaseAuthDomain').value.trim() || (projectId ? `${projectId}.firebaseapp.com` : '');
+      const appId = document.getElementById('cfgFirebaseAppId').value.trim();
       const token = document.getElementById('cfgTelegramToken').value.trim();
       const chatId = document.getElementById('cfgTelegramChatId').value.trim();
 
-      if (!url || !key) {
-        showToast('กรุณากรอกทั้ง Supabase Project URL และ Anon Key', 'error');
+      if ((projectId && !apiKey) || (!projectId && apiKey)) {
+        showToast('กรุณากรอกทั้ง Firebase Project ID และ Web API Key ให้ครบ', 'error');
         return;
       }
 
-      localStorage.setItem('ambulance_supabase_url', url);
-      localStorage.setItem('ambulance_supabase_key', key);
+      if (projectId && apiKey) {
+        localStorage.setItem('ambulance_firebase_config', JSON.stringify({
+          apiKey, authDomain, projectId, appId
+        }));
+      } else {
+        localStorage.removeItem('ambulance_firebase_config');
+      }
+
       if (token) localStorage.setItem('ambulance_telegram_token', token);
       else localStorage.removeItem('ambulance_telegram_token');
 
       if (chatId) localStorage.setItem('ambulance_telegram_chatid', chatId);
       else localStorage.removeItem('ambulance_telegram_chatid');
 
-      supabaseClientInstance = null;
+      firestoreDbInstance = null;
+      activeFirebaseConfigSig = '';
       closeModal('configModal');
-      showToast('บันทึกการตั้งค่า Supabase & Telegram เรียบร้อยแล้ว', 'success');
-      setTimeout(() => initSupabaseOrLocal(), 250);
+      showToast('บันทึกการตั้งค่า Firebase & Telegram เรียบร้อยแล้ว', 'success');
+      setTimeout(() => initFirebaseOrLocal(true), 200);
     }
 
-    function clearSupabaseConfig() {
-      localStorage.setItem('ambulance_supabase_url', DEFAULT_SUPABASE_URL);
-      localStorage.setItem('ambulance_supabase_key', DEFAULT_SUPABASE_KEY);
+    function clearFirebaseConfig() {
+      localStorage.removeItem('ambulance_firebase_config');
       localStorage.removeItem('ambulance_telegram_token');
       localStorage.removeItem('ambulance_telegram_chatid');
 
-      const inputUrl = document.getElementById('cfgSupabaseUrl');
-      if (inputUrl) inputUrl.value = DEFAULT_SUPABASE_URL;
-      const inputKey = document.getElementById('cfgSupabaseKey');
-      if (inputKey) inputKey.value = DEFAULT_SUPABASE_KEY;
-      const inputToken = document.getElementById('cfgTelegramToken');
-      if (inputToken) inputToken.value = '';
-      const inputChatId = document.getElementById('cfgTelegramChatId');
-      if (inputChatId) inputChatId.value = '';
+      ['cfgFirebaseProjectId', 'cfgFirebaseApiKey', 'cfgFirebaseAuthDomain', 'cfgFirebaseAppId', 'cfgFirebaseSnippet', 'cfgTelegramToken', 'cfgTelegramChatId'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const testBox = document.getElementById('firebaseTestResult');
+      if (testBox) testBox.style.display = 'none';
 
-      supabaseClientInstance = null;
-      showToast('คืนค่า Supabase เป็นค่าเริ่มต้นและล้างค่า Telegram แล้ว', 'info');
-      setTimeout(() => initSupabaseOrLocal(), 250);
+      firestoreDbInstance = null;
+      activeFirebaseConfigSig = '';
+      showToast('ล้างค่าตั้งค่า Firebase และ Telegram ในเครื่องเรียบร้อยแล้ว', 'info');
+      setTimeout(() => initFirebaseOrLocal(), 200);
+    }
+
+    async function copyFirestoreRules() {
+      const textarea = document.getElementById('firestoreRulesText');
+      if (!textarea) return;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(textarea.value);
+        } else {
+          textarea.select();
+          document.execCommand('copy');
+        }
+        showToast('คัดลอก Firestore Rules เรียบร้อยแล้ว', 'success');
+      } catch (e) {
+        showToast('ไม่สามารถคัดลอกอัตโนมัติได้ กรุณาคัดลอกจากกล่องข้อความ', 'warning');
+      }
     }
 
     async function copyAppsScriptCode() {
